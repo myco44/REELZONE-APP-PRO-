@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reelzone App</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome for Dashboard Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS for Excel Exports -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-100 font-sans antialiased">
+
+    <!-- ========================================== -->
+    <!-- CONTAINER 1: AUTHENTICATION (INGIA / JISAJILI) -->
+    <!-- ========================================== -->
+    <div id="authContainer" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full space-y-6">
+            <div class="text-center space-y-2">
+                <h1 id="authTitle" class="text-3xl font-black tracking-tight text-slate-900">Ingia Reelzone</h1>
+                <p id="authSubtitle" class="text-sm text-slate-500">Ingia kwa Email na Password kusimamia duka lako</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="space-y-4">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Barua Pepe (Email)</label>
+                    <input type="email" id="loginEmail" required class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Nenosiri (Password)</label>
+                    <input type="password" id="loginPassword" required class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition text-sm">Ingia Mfomoni</button>
+                <p class="text-center text-xs text-slate-500">Huna akaunti bado? <button type="button" onclick="toggleAuthMode(true)" class="text-slate-900 font-bold underline">Jisajili hapa</button></p>
+            </form>
+
+            <!-- Register Form (Hidden by default) -->
+            <form id="registerForm" class="space-y-4 hidden">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Jina Kamili</label>
+                    <input type="text" id="regName" required class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Tawi Lako</label>
+                    <input type="text" id="regBranch" placeholder="Mf. Tawi Kuu, Sinza n.k" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Barua Pepe (Email)</label>
+                    <input type="email" id="regEmail" required class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Nenosiri (Password)</label>
+                    <input type="password" id="regPassword" required class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-700">Siri ya Boss (Boss Secret Key - Kama wewe ni Boss)</label>
+                    <input type="password" id="regBossCode" placeholder="Weka msimbo kama wewe ni boss..." class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-slate-800 text-sm">
+                </div>
+                <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition text-sm">Unda Akaunti Mpya</button>
+                <p class="text-center text-xs text-slate-500">Tayari una akaunti? <button type="button" onclick="toggleAuthMode(false)" class="text-slate-900 font-bold underline">Ingia hapa</button></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- CONTAINER 2: APP ENGINE DASHBOARD          -->
+    <!-- ========================================== -->
+    <div id="appContainer" class="hidden min-h-screen flex flex-col md:flex-row">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col justify-between p-4">
+            <div class="space-y-6">
+                <!-- Branding & User Info -->
+                <div class="flex items-center gap-3 p-2 bg-slate-800/50 rounded-xl border border-slate-700/30">
+                    <div id="avatarLetter" class="w-10 h-10 bg-emerald-500 rounded-lg flex items-center justify-center text-white font-black text-lg">-</div>
+                    <div class="flex-1 min-w-0">
+                        <h2 id="userNameDisplay" class="text-sm font-bold text-white truncate">-</h2>
+                        <p id="userBranchDisplay" class="text-xs text-slate-400 truncate">-</p>
+                    </div>
+                    <span id="userBadge" class="text-[9px] font-extrabold bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded uppercase">-</span>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="space-y-1">
+                    <button onclick="switchTab('posTab')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left"><i class="fa-solid fa-cash-register w-5 text-center"></i> Mauzo (POS)</button>
+                    <button onclick="switchTab('inventoryTab')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left"><i class="fa-solid fa-boxes-stacked w-5 text-center"></i> Bidhaa & Stoki</button>
+                    <button onclick="switchTab('reconTab')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left"><i class="fa-solid fa-calculator w-5 text-center"></i> Siku (Hesabu)</button>
+                    <button id="bossTabBtn" onclick="switchTab('bossTab')" class="nav-btn w-full hidden flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition hover:bg-slate-800 text-left text-amber-400"><i class="fa-solid fa-user-gear w-5 text-center"></i> Dashibodi ya Boss</button>
+                </nav>
+            </div>
+
+            <!-- Logout Section -->
+            <button id="logoutBtn" class="w-full mt-6 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 transition text-left"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i> Ondoka (Logout)</button>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="flex-1 p-6 space-y-6 max-w-7xl mx-auto w-full">
+            
+            <!-- Dynamic Notification: Low Stock Alert Banner -->
+            <div id="lowStockBanner" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-500 text-lg"></i>
+                <div id="lowStockContainer" class="text-xs text-amber-800 font-medium flex flex-wrap gap-2">Mifumo inakagua kiwango cha stoki...</div>
+            </div>
+
+            <!-- TAB 1: POS (MAUZO YA BIDHAA) -->
+            <div id="posTab" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- POS Action Form -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-4 h-fit">
+                    <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-cart-plus text-slate-500 mr-1"></i> Sajili Mauzo Mapya</h2>
+                    <form id="posForm" class="space-y-4">
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-slate-600">Chagua Bidhaa</label>
+                            <select id="posProductSelect" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-800"></select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-slate-600">Idadi (Quantity)</label>
+                            <input type="number" id="posQuantity" min="1" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-800">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-slate-600">Jumla ya Thamani (TSh)</label>
+                            <input type="number" id="posAmount" min="0" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-800">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition">Kamilisha Mauzo</button>
+                    </form>
+                </div>
+                <!-- Realtime Sales Log -->
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-receipt text-slate-500 mr-1"></i> Shajara ya Mauzo ya Leo</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-6">Muda</th>
+                                    <th class="py-3 px-6">Bidhaa</th>
+                                    <th class="py-3 px-6 text-center">Idadi</th>
+                                    <th class="py-3 px-6 text-right">Kiasi</th>
+                                    <th class="py-3 px-6">Muuzaji</th>
+                                    <th class="py-3 px-6">Tawi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody" class="text-sm divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: INVENTORY & STOCK -->
+            <div id="inventoryTab" class="tab-content hidden space-y-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Orodha Kuu ya Bidhaa</h2>
+                            <p class="text-xs text-slate-400">Hali ya sasa ya bidhaa na stoki zilizopo ghalani.</p>
+                        </div>
+                        <span id="inventoryCount" class="bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full text-xs">0 Bidhaa</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-6">Jina la Bidhaa</th>
+                                    <th class="py-3 px-6">Tawi</th>
+                                    <th class="py-3 px-6 text-right">Bei ya Kuuzia</th>
+                                    <th class="py-3 px-6 text-center">Stoki Iliobaki</th>
+                                    <th class="py-3 px-6 text-center">Hali (Status)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody" class="text-sm divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: DAILY RECONCILIATION -->
+            <div id="reconTab" class="tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Reconcile Input Form -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-4 h-fit">
+                    <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-vault text-slate-500 mr-1"></i> Funga Siku ya Kazi</h2>
+                    <form id="reconForm" class="space-y-4">
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-slate-600">Kiasi cha Fedha mkononi (Cash on Hand)</label>
+                            <input type="number" id="reconCashHand" required placeholder="Weka kiasi kilichopo droo..." class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-800">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition">Kagua na Ulinganishe</button>
+                    </form>
+                    <div id="reconResult" class="hidden p-4 rounded-xl border bg-slate-50 text-sm"></div>
+                </div>
+                <!-- Request Correction Form -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-4">
+                    <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-paper-plane text-slate-500 mr-1"></i> Tuma Ombi la Marekebisho ya Mauzo</h2>
+                    <p class="text-xs text-slate-400">Kama ulikosea wakati wa kuingiza mauzo, jaza fomu hii ili Boss arekebishe au afute.</p>
+                    <form id="correctionForm" class="space-y-4">
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-slate-600">Maelezo ya Mauzo (Yapi ya kurekebishwa)</label>
+                            <input type="text" id="corrSaleDetails" required placeholder="Mf: Mauzo ya saa 3 asubuhi ya rula..." class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-800">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-slate-600">Ujumbe / Sababu ya Marekebisho</label>
+                            <textarea id="corrMessage" required placeholder="Mf: Niliingiza idadi 10 badala ya 1..." class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-slate-800 h-24"></textarea>
+                        </div>
+                        <button type="submit" class="py-2.5 px-6 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm transition">Tuma Ombi kwa Boss</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB 4: BOSS ADMINISTRATIVE PANELS -->
+            <div id="bossTab" class="tab-content hidden space-y-6">
+                <!-- Boss Metric Analytical Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 space-y-1">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Mauzo ya Leo</span>
+                        <h3 id="bossTodaySales" class="text-2xl font-black text-slate-900">TSh 0</h3>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 space-y-1">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Faida ghafi (Leo)</span>
+                        <h3 id="bossTodayProfit" class="text-2xl font-black text-emerald-600">TSh 0</h3>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 space-y-1">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Bidhaa Inayoongoza</span>
+                        <h3 id="bossTopProduct" class="text-sm font-bold text-slate-800 truncate">-</h3>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 space-y-1">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Ulinzi wa Duka (Ghost Sales)</span>
+                        <p id="ghostAlertStatus" class="text-xs font-bold text-slate-500">Inakagua...</p>
+                    </div>
+                </div>
+
+                <!-- Lower Layout Matrix for Boss Control Elements -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Column 1: Add/Update Inventory Form (Boss Only) -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-4 h-fit">
+                        <h2 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-circle-plus text-slate-500 mr-1"></i> Sajili Bidhaa / Weka Stoki</h2>
+                        <form id="productForm" class="space-y-4">
+                            <div class="space-y-1">
+                                <label class="text-xs font-bold text-slate-600">Jina la Bidhaa</label>
+                                <input type="text" id="prodName" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="space-y-1">
+                                    <label class="text-xs font-bold text-slate-600">Gharama (Cost)</label>
+                                    <input type="number" id="prodCost" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-xs font-bold text-slate-600">Bei ya Kuuzia</label>
+                                    <input type="number" id="prodPrice" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-xs font-bold text-slate-600">Idadi ya Stoki (Stock)</label>
+                                <input type="number" id="prodStock" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-xs font-bold text-slate-600">Tawi</label>
+                                <input type="text" id="prodBranch" placeholder="Mf. Tawi Kuu" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition">Hifadhi Bidhaa / Stoki</button>
+                        </form>
+                    </div>
+
+                    <!-- Column 2 & 3: Management Boards (Sales Audit and Correction Requests) -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Realtime Log for Auditing & Deleting Sales -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+                            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider text-slate-500">Usimamizi Mkuu wa Rekodi za Mauzo</h2>
+                                <button onclick="exportSalesToExcel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-file-excel"></i> Toa Ripoti (Excel)</button>
+                            </div>
+                            <div class="overflow-x-auto max-h-64">
+                                <table class="w-full text-left border-collapse">
+                                    <tbody id="bossSalesTableBody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Panel for Incoming Correction Approvals -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-4">
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Maombi ya Marekebisho kutoka kwa Staff</h2>
+                            <div id="bossRequestsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- CONTAINER 3: MODULAR FIREBASE APPLICATION CORE LOGIC -->
+    <!-- ========================================== -->
+  <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, onSnapshot, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAa83M1qWRU5K0dvsk0pOpb6Ps-4sa7dug",
+            authDomain: "reelzone-16d6a.firebaseapp.com",
+            projectId: "reelzone-16d6a",
+            storageBucket: "reelzone-16d6a.firebasestorage.app",
+            messagingSenderId: "727846512756",
+            appId: "1:727846512756:web:06ceac3aa22168fb5a0921"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let products = [];
+        let sales = [];
+        let requests = [];
+
+        window.toggleAuthMode = function(isSignUp) {
+            if (isSignUp) {
+                document.getElementById('loginForm').classList.add('hidden');
+                document.getElementById('registerForm').classList.remove('hidden');
+                document.getElementById('authTitle').innerText = "Jisajili Reelzone";
+                document.getElementById('authSubtitle').innerText = "Unda akaunti mpya ya Duka lako sasa hivi.";
+            } else {
+                document.getElementById('registerForm').classList.add('hidden');
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.getElementById('authTitle').innerText = "Ingia Reelzone";
+                document.getElementById('authSubtitle').innerText = "Ingia kwa Email na Password kusimamia duka lako";
+            }
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (err) {
+                alert("Imeshindikana kuingia: Hakikisha barua pepe au nenosiri ni sahihi.");
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('regName').value;
+            const branch = document.getElementById('regBranch').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const bossCode = document.getElementById('regBossCode').value.trim();
+
+            let determinedRole = "staff"; 
+            if (bossCode === "bss77299") {
+                determinedRole = "boss";
+            }
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                await setDoc(doc(db, "users", user.uid), {
+                    name: name,
+                    email: email,
+                    role: determinedRole,
+                    branchId: branch || "Tawi Kuu"
+                });
+
+                alert(`Akaunti imeundwa kikamilifu kama: ${determinedRole.toUpperCase()}!`);
+                window.location.reload();
+            } catch (err) {
+                alert("Usajili umeshindikana: " + err.message);
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            signOut(auth).then(() => {
+                window.location.reload();
+            });
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                if (userDoc.exists()) {
+                    currentUser = userDoc.data();
+                    currentUser.uid = user.uid;
+                } else {
+                    // Fallback ikiwa data haipo
+                    currentUser = { 
+                        uid: user.uid,
+                        email: user.email, 
+                        role: 'staff', 
+                        name: user.email.split('@')[0], 
+                        branchId: "Tawi Kuu" 
+                    };
+                    await setDoc(doc(db, "users", user.uid), currentUser);
+                }
+                bootstrapApp();
+            } else {
+                document.getElementById('authContainer').classList.remove('hidden');
+                document.getElementById('appContainer').classList.add('hidden');
+            }
+        });
+
+        function bootstrapApp() {
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            
+            document.getElementById('userNameDisplay').innerText = currentUser.name || "Mtumiaji";
+            document.getElementById('userBranchDisplay').innerText = currentUser.branchId || "Tawi Kuu";
+            document.getElementById('avatarLetter').innerText = (currentUser.name || "M").charAt(0).toUpperCase();
+            document.getElementById('userBadge').innerText = currentUser.role.toUpperCase();
+
+            if (currentUser.role === 'boss') {
+                document.getElementById('bossTabBtn').classList.remove('hidden');
+                document.getElementById('lowStockBanner').classList.remove('hidden');
+            } else {
+                document.getElementById('bossTabBtn').classList.add('hidden');
+                document.getElementById('lowStockBanner').classList.add('hidden');
+            }
+
+            listenToInventory();
+            listenToSales();
+            listenToRequests();
+            window.switchTab('posTab');
+        }
+
+        function listenToInventory() {
+            onSnapshot(collection(db, "products"), (snapshot) => {
+                products = [];
+                const selectElement = document.getElementById('posProductSelect');
+                selectElement.innerHTML = '<option value="">Chagua kutoka kwenye orodha...</option>';
+                
+                let lowStockHtml = '';
+                let tableHtml = '';
+
+                snapshot.forEach((doc) => {
+                    const prod = doc.data();
+                    prod.id = doc.id;
+                    products.push(prod);
+
+                    const opt = document.createElement('option');
+                    opt.value = prod.id;
+                    opt.innerText = `${prod.name} (Stoki: ${prod.stock}) - TSh ${parseFloat(prod.price).toLocaleString()}`;
+                    selectElement.appendChild(opt);
+
+                    if (parseInt(prod.stock) < 5) {
+                        lowStockHtml += `<span class="bg-rose-500 text-white font-bold px-2 py-0.5 rounded-md animate-pulse">${prod.name} zimebaki ${prod.stock} tu! (${prod.branch || 'Kuu'})</span> `;
+                    }
+
+                    const statusClass = parseInt(prod.stock) < 5 ? 'text-rose-600 bg-rose-50' : 'text-emerald-600 bg-emerald-50';
+                    const statusLabel = parseInt(prod.stock) < 5 ? 'Stoki Imepungua' : 'Sawa';
+                    tableHtml += `
+                        <tr class="hover:bg-gray-50/50">
+                            <td class="py-3 px-6 font-medium text-gray-900">${prod.name}</td>
+                            <td class="py-3 px-6 text-gray-500">${prod.branch || 'Kuu'}</td>
+                            <td class="py-3 px-6 text-right font-semibold">TSh ${parseFloat(prod.price).toLocaleString()}</td>
+                            <td class="py-3 px-6 text-center font-bold">${prod.stock}</td>
+                            <td class="py-3 px-6 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${statusClass}">${statusLabel}</span></td>
+                        </tr>
+                    `;
+                });
+
+                document.getElementById('lowStockContainer').innerHTML = lowStockHtml || '<span class="text-emerald-600">Bidhaa zote zipo katika kiwango salama.</span>';
+                document.getElementById('inventoryTableBody').innerHTML = tableHtml;
+                document.getElementById('inventoryCount').innerText = `${products.length} Bidhaa`;
+                calculateBossDashboardMetrics();
+            });
+        }
+
+        function listenToSales() {
+            const salesQuery = query(collection(db, "sales"), orderBy("timestamp", "desc"));
+            onSnapshot(salesQuery, (snapshot) => {
+                sales = [];
+                let tableHtml = '';
+                let bossTableHtml = '';
+
+                snapshot.forEach((doc) => {
+                    const sale = doc.data();
+                    sale.id = doc.id;
+                    sales.push(sale);
+
+                    const dateStr = sale.timestamp ? new Date(sale.timestamp.seconds * 1000).toLocaleString() : 'Hivi sasa';
+                    
+                    tableHtml += `
+                        <tr class="hover:bg-gray-50/50">
+                            <td class="py-3 px-6 text-xs text-gray-400">${dateStr}</td>
+                            <td class="py-3 px-6 font-medium text-gray-900">${sale.productName}</td>
+                            <td class="py-3 px-6 text-center font-semibold">${sale.quantity}</td>
+                            <td class="py-3 px-6 text-right text-emerald-600 font-bold">TSh ${parseFloat(sale.amount).toLocaleString()}</td>
+                            <td class="py-3 px-6 text-gray-500">${sale.userName || 'N/A'}</td>
+                            <td class="py-3 px-6 text-gray-400">${sale.branch || 'Kuu'}</td>
+                        </tr>
+                    `;
+
+                    bossTableHtml += `
+                        <tr class="hover:bg-gray-50/50 text-xs">
+                            <td class="py-3 px-6 text-gray-400">${dateStr}</td>
+                            <td class="py-3 px-6 font-medium text-gray-900">${sale.userName || 'N/A'} (${sale.branch || 'Kuu'})</td>
+                            <td class="py-3 px-6 text-gray-600">Alieuza ${sale.productName} (${sale.quantity})</td>
+                            <td class="py-3 px-6 text-right text-emerald-600 font-bold">TSh ${parseFloat(sale.amount).toLocaleString()}</td>
+                            <td class="py-3 px-6 text-center flex items-center justify-center gap-1">
+                                <button onclick="deleteSaleRecord('${sale.id}', '${sale.productId}', ${sale.quantity})" class="p-1 bg-rose-50 text-rose-600 rounded hover:bg-rose-100"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                document.getElementById('salesTableBody').innerHTML = tableHtml;
+                document.getElementById('bossSalesTableBody').innerHTML = bossTableHtml;
+                calculateBossDashboardMetrics();
+            });
+        }
+
+        function listenToRequests() {
+            onSnapshot(collection(db, "requests"), (snapshot) => {
+                requests = [];
+                let html = '';
+                snapshot.forEach((doc) => {
+                    const req = doc.data();
+                    req.id = doc.id;
+                    requests.push(req);
+
+                    const reqDateStr = req.timestamp && req.timestamp.seconds ? new Date(req.timestamp.seconds * 1000).toLocaleString() : 'Hivi sasa';
+
+                    html += `
+                        <div class="p-3 bg-amber-50/60 border border-amber-100 rounded-xl space-y-2 text-xs">
+                            <div class="flex items-center justify-between font-semibold text-gray-900">
+                                <span>Kutoka: ${req.userName || 'Staff'}</span>
+                                <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">Marekebisho</span>
+                            </div>
+                            <p class="text-gray-400 text-[10px]">${reqDateStr}</p>
+                            <p class="text-gray-600 font-medium">Lengo: ${req.details}</p>
+                            <p class="text-gray-500 italic">Marekebisho: "${req.message}"</p>
+                            <div class="flex gap-2 pt-1">
+                                <button onclick="resolveRequest('${req.id}', true)" class="px-2.5 py-1 bg-emerald-600 text-white rounded font-medium hover:bg-emerald-700">Idhinisha</button>
+                                <button onclick="resolveRequest('${req.id}', false)" class="px-2.5 py-1 bg-rose-600 text-white rounded font-medium hover:bg-rose-700">Kataa</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                if(html) {
+                    document.getElementById('bossRequestsContainer').innerHTML = html;
+                } else {
+                    document.getElementById('bossRequestsContainer').innerHTML = '<p class="text-xs text-gray-400">Hakuna maombi mapya kwa sasa.</p>';
+                }
+            });
+        }
+
+        // Action Submissions - MAUZO (STAFF TU)
+        document.getElementById('posForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!currentUser || currentUser.role !== 'staff') {
+                alert("Samahani! Mfumo umeruhusu Staff pekee kupiga na kusajili mauzo.");
+                return;
+            }
+
+            const pId = document.getElementById('posProductSelect').value;
+            const qty = parseInt(document.getElementById('posQuantity').value);
+            const amt = parseFloat(document.getElementById('posAmount').value);
+
+            if (!pId) {
+                alert("Tafadhali chagua bidhaa kwanza.");
+                return;
+            }
+
+            const selectedProduct = products.find(p => p.id === pId);
+            if (!selectedProduct) return;
+
+            if (qty > parseInt(selectedProduct.stock)) {
+                alert(`Stock haitoshi! Bidhaa iliyopo ni ${selectedProduct.stock} tu.`);
+                return;
+            }
+
+            try {
+                const updatedStock = parseInt(selectedProduct.stock) - qty;
+                await updateDoc(doc(db, "products", pId), { stock: updatedStock });
+
+                await addDoc(collection(db, "sales"), {
+                    productId: pId,
+                    productName: selectedProduct.name,
+                    quantity: qty,
+                    amount: amt,
+                    cost: parseFloat(selectedProduct.cost || 0) * qty,
+                    userId: currentUser.uid,
+                    userName: currentUser.name || "Staff",
+                    branch: currentUser.branchId || "Tawi Kuu",
+                    timestamp: new Date()
+                });
+
+                alert("Mauzo yamehifadhiwa kikamilifu!");
+                document.getElementById('posForm').reset();
+            } catch (error) {
+                alert("Imeshindikana kusave mauzo: " + error.message);
+            }
+        });
+
+        document.getElementById('correctionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await addDoc(collection(db, "requests"), {
+                userId: currentUser.uid,
+                userName: currentUser.name || "Staff",
+                details: document.getElementById('corrSaleDetails').value,
+                message: document.getElementById('corrMessage').value,
+                timestamp: new Date()
+            });
+            alert("Ombi lako limetumwa kwa Boss.");
+            document.getElementById('correctionForm').reset();
+        });
+
+        function calculateBossDashboardMetrics() {
+            let totalSales = 0;
+            let totalProfit = 0;
+            let productFrequency = {};
+            let ghostSalesDetected = false;
+
+            sales.forEach(s => {
+                totalSales += parseFloat(s.amount || 0);
+                totalProfit += (parseFloat(s.amount || 0) - parseFloat(s.cost || 0));
+                productFrequency[s.productName] = (productFrequency[s.productName] || 0) + parseInt(s.quantity || 0);
+
+                if (parseFloat(s.amount || 0) > 500000) { 
+                    ghostSalesDetected = true;
+                }
+            });
+
+            let topProduct = '-';
+            let maxQty = 0;
+            for (const [pName, qty] of Object.entries(productFrequency)) {
+                if (qty > maxQty) {
+                    maxQty = qty;
+                    topProduct = `${pName} (${qty})`;
+                }
+            }
+
+            document.getElementById('bossTodaySales').innerText = `TSh ${totalSales.toLocaleString()}`;
+            document.getElementById('bossTodayProfit').innerText = `TSh ${totalProfit.toLocaleString()}`;
+            document.getElementById('bossTopProduct').innerText = topProduct;
+
+            if (ghostSalesDetected) {
+                document.getElementById('ghostAlertStatus').innerText = "Kuna Mauzo ya Kutia Shaka!";
+                document.getElementById('ghostAlertStatus').className = "text-xs font-bold text-rose-600 animate-pulse";
+            } else {
+                document.getElementById('ghostAlertStatus').innerText = "Hakuna Tabia ya Ajabu";
+                document.getElementById('ghostAlertStatus').className = "text-xs font-bold text-gray-500";
+            }
+        }
+
+        window.deleteSaleRecord = async function(saleId, prodId, qty) {
+            if (!currentUser || currentUser.role !== 'boss') {
+                alert("Ni Boss tu anaruhusiwa kufuta rekodi.");
+                return;
+            }
+            if (confirm("Je, una uhakika unataka kufuta kabisa mauzo haya? Stoki itarudishwa.")) {
+                const pDoc = await getDoc(doc(db, "products", prodId));
+                if (pDoc.exists()) {
+                    const currentStock = parseInt(pDoc.data().stock);
+                    await updateDoc(doc(db, "products", prodId), { stock: currentStock + qty });
+                }
+                await deleteDoc(doc(db, "sales", saleId));
+            }
+        };
+
+        window.resolveRequest = async function(id, status) {
+            await deleteDoc(doc(db, "requests", id));
+            alert(status ? "Ombi limeidhinishwa!" : "Ombi limekataliwa!");
+        };
+
+        document.getElementById('reconForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cashHand = parseFloat(document.getElementById('reconCashHand').value);
+            let targetSales = 0;
+            sales.forEach(s => targetSales += parseFloat(s.amount || 0));
+
+            const variance = cashHand - targetSales;
+            const el = document.getElementById('reconResult');
+            el.classList.remove('hidden');
+            
+            if(variance === 0) {
+                el.innerHTML = `<p class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> Siku Imefungwa Kikamilifu! Hakuna upotevu wa fedha.</p>`;
+            } else if (variance > 0) {
+                el.innerHTML = `<p class="text-amber-600 font-bold"><i class="fa-solid fa-circle-info"></i> Siku Imefungwa: Kuna ziada ya TSh ${variance.toLocaleString()} mkononi.</p>`;
+            } else {
+                el.innerHTML = `<p class="text-rose-600 font-bold"><i class="fa-solid fa-circle-exclamation"></i> Siku Imefungwa: Kuna upungufu (Hasara) ya TSh ${Math.abs(variance).toLocaleString()} mkononi!</p>`;
+            }
+        });
+
+        // USAJILI WA BIDHAA / STOKI (BOSS TU)
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!currentUser || currentUser.role !== 'boss') {
+                alert("Samahani, ni Boss pekee anayeruhusiwa kusajili au kuongeza stoki ya duka.");
+                return;
+            }
+
+            const payload = {
+                name: document.getElementById('prodName').value,
+                price: parseFloat(document.getElementById('prodPrice').value),
+                cost: parseFloat(document.getElementById('prodCost').value),
+                stock: parseInt(document.getElementById('prodStock').value),
+                branch: document.getElementById('prodBranch').value || "Tawi Kuu",
+                createdBy: currentUser.name || "Boss",
+                createdAt: new Date()
+            };
+
+            await addDoc(collection(db, "products"), payload);
+            alert("Bidhaa mpya / stoki imehifadhiwa kikamilifu!");
+            document.getElementById('productForm').reset();
+        });
+
+        window.exportSalesToExcel = function() {
+            if (typeof XLSX === 'undefined') {
+                alert("Maktaba ya Excel haijapakiwa vizuri kwenye mfumo.");
+                return;
+            }
+            const worksheetData = sales.map(s => ({
+                Muda: s.timestamp ? new Date(s.timestamp.seconds * 1000).toLocaleString() : 'N/A',
+                Bidhaa: s.productName,
+                Idadi: s.quantity,
+                Kiasi_TSh: s.amount,
+                Muuzaji: s.userName || 'Staff',
+                Tawi: s.branch
+            }));
+            const ws = XLSX.utils.json_to_sheet(worksheetData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Mauzo");
+            XLSX.writeFile(wb, `Ripoti_Mauzo_Reelzone_${new Date().toISOString().split('T')[0]}.xlsx`);
+        };
+
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('bg-slate-800', 'text-white'));
+            
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) targetTab.classList.remove('hidden');
+            
+            const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => {
+                const clickAttr = btn.getAttribute('onclick');
+                return clickAttr && clickAttr.includes(tabId);
+            });
+            if(activeBtn) activeBtn.classList.add('bg-slate-800', 'text-white');
+        }
+    </script>  
